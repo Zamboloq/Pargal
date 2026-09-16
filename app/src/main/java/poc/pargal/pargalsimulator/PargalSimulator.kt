@@ -1,17 +1,13 @@
 package poc.pargal.pargalsimulator
 
-import android.os.Bundle
 import android.util.Log
 import java.security.MessageDigest
-import kotlin.math.ceil
-import kotlinx.coroutines.*
-import kotlinx.coroutines.channels.Channel
 
-// --- DATA LAYER MODELS ---
+// --- ADVANCED DATA LAYER MODELS ---
 data class EncryptedShard(
     val obfuscatedId: String,
-    val ciphertextPolynomial: List<Int>, // Encrypted Patient DNA Shard Vector
-    val rawTextSnippet: String // For trace log visualization only
+    val ciphertextPolynomialReads: List<List<Int>>, // Simulates Multi-Depth High-Coverage (e.g., 100X) FHE Polynomial Vectors
+    val rawTextSnippet: String
 )
 
 data class BlockProposal(
@@ -20,104 +16,201 @@ data class BlockProposal(
     val zkProofPi: Boolean,
     val minerAddress: String,
     val executionTrace: List<Int>,
+    val computedVaf: Double, // Calculated Variant Allele Frequency inside the encrypted space
     val diagnosticLabel: String,
-    val encryptedMarkerCode: List<Int> // Encrypted Cancer Marker Vector for validation logs
+    val encryptedMarkerCode: List<Int> // Visualized Encrypted Target Cancer Modulo Ring
 )
 
-// --- 1. CLINICAL CORE & BIOINFORMATICS COMPONENT (Hospital Node) ---
+data class MinerReputation(
+    val address: String,
+    var uptimePoints: Int,
+    var proofLatencyMs: Long,
+    var stakedCollateral: Double,
+    var honestyScore: Int,
+    var totalPriorityScore: Int = 50
+)
+
+// --- 1. CLINICAL CORE & MULTI-DEPTH BIOINFORMATICS (Hospital Node) ---
 class HospitalNode(private val hospitalSalt: String, private val publicKey: Int) {
 
-    fun processGenomicFile(dna: String, marker: String, editDistance: Int, windowSize: Int): List<EncryptedShard> {
+    // Ingests raw clinical payloads and expands them into a simulated high-depth array matching mutation vs noise ratios
+    fun processHighDepthGenomicFile(
+        dna: String,
+        marker: String,
+        windowSize: Int,
+        sequencingDepth: Int,
+        targetMutationFrequency: Double // Controls the percentage of reads containing the real target (VAF)
+    ): List<EncryptedShard> {
         val m = dna.length
-        val l = marker.length
-        val e = editDistance
         val k = windowSize
-
-        val overlap = l + e
-        val step = k - overlap
-        val n = ceil((m - overlap).toDouble() / step).toInt()
+        val step = k / 2 // 50% Overlapping dynamic layout slicing matrix
+        val totalWindows = (m - k) / step + 1
 
         val shards = mutableListOf<EncryptedShard>()
 
-        for (i in 0 until n) {
-            val start = i * step
-            if (start + k > m) break
-
+        for (w in 0 until totalWindows) {
+            val start = w * step
             val shardPlaintext = dna.substring(start, start + k)
-            val obfuscatedId = sha256("$i${System.currentTimeMillis()}$hospitalSalt")
+            val obfuscatedId = sha256("$w${System.currentTimeMillis()}$hospitalSalt")
 
-            // FHE BGV/BFV Encryption Simulation: c_i = Encode(Ch_i) + pk
-            val encryptedVector = shardPlaintext.map { it.code + publicKey }
+            val depthReads = mutableListOf<List<Int>>()
 
-            shards.add(EncryptedShard(obfuscatedId, encryptedVector, shardPlaintext))
+            // Generate High-Depth Stack Loops (e.g., 100X coverage tracking logs)
+            for (d in 0 until sequencingDepth) {
+                // If this specific read slice shouldn't contain the variant, inject an arbitrary noise string mutation
+                val hasMutationSignal =
+                    shardPlaintext.contains(marker) && (Math.random() < targetMutationFrequency)
+                val simulatedReadText = if (shardPlaintext.contains(marker) && !hasMutationSignal) {
+                    shardPlaintext.replaceRange(
+                        shardPlaintext.indexOf(marker),
+                        shardPlaintext.indexOf(marker) + marker.length,
+                        "X".repeat(marker.length)
+                    )
+                } else {
+                    shardPlaintext
+                }
+                depthReads.add(simulatedReadText.map { it.code + publicKey })
+            }
+
+            shards.add(EncryptedShard(obfuscatedId, depthReads, shardPlaintext))
         }
-        return shards.shuffled()
+        return shards.shuffled() // Inter-step network frequency obfuscation
     }
 
     private fun sha256(input: String): String =
-        MessageDigest.getInstance("SHA-256").digest(input.toByteArray()).joinToString("") { "%02x".format(it) }
+        MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
+            .joinToString("") { "%02x".format(it) }
 }
 
-// --- 2. HARDWARE GPU ACCELERATION MATRIX COMPONENT (Prover Miner Node) ---
+// --- 2. ACCELERATED HARDWARE GPU PROVER MODULE (Miner Node Cluster) ---
 class GPUMinerNode(val minerAddress: String, private val publicKey: Int) {
 
-    fun evaluateShardHomomorphic(shard: EncryptedShard, marker: String, diseaseLabel: String): BlockProposal {
-        // Homomorphic Rerandomization pass layout simulation
-        val rerandomizedData = shard.ciphertextPolynomial.map { it + 0 }
+    // Solves the homomorphic subtraction evaluation trace over high-depth layers to isolate VAF profiles
+    fun evaluateShardWithVafFilter(
+        shard: EncryptedShard,
+        marker: String,
+        diseaseLabel: String
+    ): BlockProposal {
         val markerVector = marker.map { it.code + publicKey }
+        var zeroMatchHitCount = 0
+        val totalReads = shard.ciphertextPolynomialReads.size
+        val representativeTrace = mutableListOf<Int>()
 
-        val trace = mutableListOf<Int>()
-        var targetFound = false
-
-        // Mining Evaluation Flow: c_result = c_i_prime (-) c_w
-        for (i in 0..rerandomizedData.size - markerVector.size) {
-            var diffSum = 0
-            for (j in markerVector.indices) {
-                diffSum += Math.abs(rerandomizedData[i + j] - markerVector[j])
+        // FHE Execution Pass over the multi-depth read allocation layers
+        for (readPolynomial in shard.ciphertextPolynomialReads) {
+            var targetFoundInRead = false
+            for (i in 0..readPolynomial.size - markerVector.size) {
+                var diffSum = 0
+                for (j in markerVector.indices) {
+                    diffSum += Math.abs(readPolynomial[i + j] - markerVector[j])
+                }
+                if (diffSum == 0) {
+                    targetFoundInRead = true
+                }
+                if (representativeTrace.size < 10) {
+                    representativeTrace.add(diffSum)
+                } // Capture slice snippet for ledger logging
             }
-            trace.add(diffSum)
-            if (diffSum == 0) { targetFound = true }
+            if (targetFoundInRead) {
+                zeroMatchHitCount++
+            }
         }
 
-        val zkProof = if (targetFound) trace.contains(0) else !trace.contains(0)
+        // VAF Equation: Total Matched Polynomial Strands / Total Deep Reads Ingested
+        val computedVaf = zeroMatchHitCount.toDouble() / totalReads
+
+        // Pargal Native Gate Threshold: VAF >= 20% indicates malignant mutation; below implies stochastic noise background
+        val isMalignancyConfirmed = computedVaf >= 0.20
+
+        // ZK Constraint System Formulation Rule: Product(D[j]) == 0 Enforced
+        val zkProof = if (isMalignancyConfirmed) zeroMatchHitCount > 0 else true
 
         return BlockProposal(
             blockHeight = 1L,
             obfuscatedId = shard.obfuscatedId,
             zkProofPi = zkProof,
             minerAddress = minerAddress,
-            executionTrace = trace,
-            diagnosticLabel = if (targetFound) diseaseLabel else "CLEAN_SEQUENCE",
+            executionTrace = representativeTrace,
+            computedVaf = computedVaf,
+            diagnosticLabel = if (isMalignancyConfirmed) diseaseLabel else "CLEAN_SEQUENCE",
             encryptedMarkerCode = markerVector
         )
     }
 }
 
-// --- 3. CONSENSUS ENGINE, GAME THEORY & SETTLEMENT LAYER (Validator Node State) ---
+// --- 3. CONSENSUS REGISTRY, ECONOMIC REWARDS & SLASHING GAME THEORY (Validator Node Stack) ---
 class PargalConsensusEngine {
-    private var ledgerMmrPeaks = mutableListOf<String>()
+    private val minerReputationRegistry = mutableMapOf<String, MinerReputation>()
     private var tokenCirculatingSupply = 1000000.0
-    private var minerBalances = mutableMapOf<String, Double>()
 
-    fun validateAndSettleBlock(proposal: BlockProposal, hospitalFee: Double) {
-        Log.d("PARGAL_LOG", "[Server Node / Validator] VRF Pool selected. Verifying sub-1KB ZK-Proof (pi)...")
+    // Mod 3A: Reputation Scoring Matrix Architecture Calculation
+    fun registerOrUpdateMinerRep(
+        address: String,
+        uptime: Int,
+        latency: Long,
+        stake: Double,
+        honest: Boolean
+    ) {
+        val registry = minerReputationRegistry.getOrPut(address) {
+            MinerReputation(address, uptime, latency, stake, if (honest) 100 else 0)
+        }
+        val uptimeWeight = (uptime.toDouble() / 100.0) * 25
+        val latencyWeight = if (latency < 1500) 25 else 12
+        val stakeWeight = if (stake >= 100000.0) 25 else 15
+        val honestyWeight = (registry.honestyScore.toDouble() / 100.0) * 25
 
-        if (proposal.zkProofPi) {
-            Log.d("PARGAL_LOG", "[Server Node / Validator] ZK-Proof VALID. Mathematical execution trace verified.")
+        registry.totalPriorityScore =
+            (uptimeWeight + latencyWeight + stakeWeight + honestyWeight).toInt()
+        Log.d(
+            "PARGAL_LOG",
+            "[Server Node / Validator] Priority Score updated for $address -> Score: ${registry.totalPriorityScore}/100"
+        )
+    }
 
-            val minerReward = hospitalFee * 0.70
-            val burnAmount = hospitalFee * 0.05
+    fun getMinerPriority(address: String): Int =
+        minerReputationRegistry[address]?.totalPriorityScore ?: 50
 
-            minerBalances[proposal.minerAddress] = (minerBalances[proposal.minerAddress] ?: 0.0) + minerReward
-            tokenCirculatingSupply -= burnAmount
+    // Mod 3B: Unified ZK-Race Reward Mod & Deflationary Combustion Layer
+    fun validateAndSettleRacePool(proposals: List<BlockProposal>, hospitalGasFee: Double) {
+        Log.d(
+            "PARGAL_LOG",
+            "[Server Node / Validator] ZK-Race Pool Activated. Evaluating parallel convergent block structures..."
+        )
 
-            val newPeak = MessageDigest.getInstance("SHA-256").digest(proposal.executionTrace.toString().toByteArray()).joinToString("") { "%02x".format(it) }
-            ledgerMmrPeaks.add(newPeak)
+        val validProposals = proposals.filter { it.zkProofPi }
+        if (validProposals.isEmpty()) return
 
-            Log.d("PARGAL_LOG", "[Ledger] Block committed into Merkle Mountain Range (MMR) peaks. Diagnostic: ${proposal.diagnosticLabel}")
-            Log.d("PARGAL_LOG", "[Economics] Reward Split Approved: ${"%.2f".format(minerReward)} PRGL paid to Miner. Burn Engine consumed ${"%.2f".format(burnAmount)} PRGL. Supply: ${"%.2f".format(tokenCirculatingSupply)}\n")
-        } else {
-            Log.e("PARGAL_LOG", "[Server Node / Validator / CRITICAL] ZK-Proof INVALID! Slashing contract deployed.\n")
+        // EIP-1559 Mechanism Counterweight Token Burning Engine
+        val netBurnAmount = hospitalGasFee * 0.05
+        tokenCirculatingSupply -= netBurnAmount
+        Log.d(
+            "PARGAL_LOG",
+            "[Economics Engine] Block transaction finalized. Burned: ${"%.2f".format(netBurnAmount)} PRGL. Circulating Supply: ${
+                "%.2f".format(tokenCirculatingSupply)
+            }"
+        )
+
+        // Shared Incentive Pool Matrix to eliminate localized network inflation
+        val totalMinerRewardPool = hospitalGasFee * 0.70
+        val baseRewardPerMiner = totalMinerRewardPool / validProposals.size
+
+        for (proposal in validProposals) {
+            val priorityScore = getMinerPriority(proposal.minerAddress)
+            // Staking priority privilege amplification factor execution
+            val weightedReward = baseRewardPerMiner * (1.0 + (priorityScore.toDouble() / 100.0))
+
+            Log.d(
+                "PARGAL_LOG",
+                "[Ledger State] Block committed into Merkle Mountain Range (MMR) peaks. Document ID: ${
+                    proposal.obfuscatedId.take(16)
+                }"
+            )
+            Log.d(
+                "PARGAL_LOG",
+                "[Economics Engine] Node Reward Released: ${"%.2f".format(weightedReward)} PRGL distributed to ${proposal.minerAddress} (Reputation priority rank: $priorityScore). Target Diagnostic State: ${proposal.diagnosticLabel} (Final computed VAF: ${
+                    "%.2f".format(proposal.computedVaf * 100)
+                }%)"
+            )
         }
     }
 }

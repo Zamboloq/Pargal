@@ -3,191 +3,112 @@ package poc.pargal.pargalsimulator
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.concurrent.thread
 
-// --- 4. ANDROID MOBILE COMPLIANCE RUNTIME ORCHESTRATOR ---
+// --- 4. ENGINE PRODUCTION LINE RUNTIME RUNNER ---
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         CoroutineScope(Dispatchers.Default).launch {
-//            runMultiTargetCancerSimulation()
-            runBtcSimulation()
+            runComprehensivePargalSystem()
         }
     }
 
-    private suspend fun runBtcSimulation() {
-        println("🚀 شروع شبیه‌سازی بیت‌کوین (POC)")
-        println("====================================\n")
-
-        // ایجاد بلاک‌چین با سختی ۴ (یعنی هش باید با ۴ صفر شروع شود)
-        val blockchain = Blockchain(difficulty = 4)
-
-        // پرچم کنترل برای متوقف کردن ماینرها
-        val isRunning = AtomicBoolean(true)
-
-        // ایجاد ۳ ماینر
-        val miners = listOf(
-            Miner("ماینر_الف", blockchain, isRunning),
-            Miner("ماینر_ب", blockchain, isRunning),
-            Miner("ماینر_ج", blockchain, isRunning)
-        )
-
-        // اجرای ماینرها در تردهای جداگانه (همزمان)
-        val threads = miners.map { thread(start = true) { it.run() } }
-
-        // اجازه می‌دهیم ماینرها به مدت ۱۰ ثانیه کار کنند
-        println("⏳ ماینرها به مدت ۱۰ ثانیه اجرا می‌شوند...\n")
-        Thread.sleep(10000)
-
-        // توقف همه ماینرها
-        isRunning.set(false)
-        threads.forEach { it.join() }
-
-        // نمایش نتیجه نهایی
-        println("\n====================================")
-        println("📊 گزارش نهایی:")
-        miners.forEach { miner ->
-            println("   ${miner.name}: ${miner.getMinedCount()} بلاک استخراج کرد")
-        }
-
-        // نمایش بلاک‌چین
-        blockchain.printChain()
-
-        // اعتبارسنجی نهایی
-        println("🔍 اعتبارسنجی زنجیره: ${if (blockchain.isChainValid()) "✅ معتبر" else "❌ نامعتبر"}")
-    }
-
-    private suspend fun runMultiTargetCancerSimulation() {
-        val hospital = HospitalNode(hospitalSalt = "SECURE_CLINIC_SALT_777", publicKey = 42)
-        val miner = GPUMinerNode(minerAddress = "0xGenomicMiner_Nvidia_H100", publicKey = 42)
+    private suspend fun runComprehensivePargalSystem() {
+        val hospital = HospitalNode(hospitalSalt = "SECURE_ONCOLOGY_SALT_99X", publicKey = 42)
         val consensus = PargalConsensusEngine()
 
+        // Setting up competitive miner pool states inside the decentralized physical cluster framework
+        val minerAlpha = GPUMinerNode("0xMiner_Alpha_Nvidia_H100_Cluster", publicKey = 42)
+        val minerBeta = GPUMinerNode("0xMiner_Beta_RTX_4090_Edge_Node", publicKey = 42)
+
+        consensus.registerOrUpdateMinerRep(minerAlpha.minerAddress, uptime = 98, latency = 1100, stake = 120000.0, honest = true)
+        consensus.registerOrUpdateMinerRep(minerBeta.minerAddress, uptime = 72, latency = 2400, stake = 55000.0, honest = true)
+
         Log.i("PARGAL_LOG", "=========================================================")
-        Log.i("PARGAL_LOG", "       PARGAL MULTI-TARGET ONCOLOGY SIMULATOR            ")
+        Log.i("PARGAL_LOG", "          PARGAL LAYER-1 ECOSYSTEM SIMULATOR             ")
         Log.i("PARGAL_LOG", "=========================================================\n")
 
-        // 🧬 Case 1: BRCA1 Gene Screening (Breast Cancer Simulation)
-        val breastPatientDna = "ATCGAAATTTTTGGCCATCGATCGATCGATTACGGATCG"
+        // 🧬 CASE 1: BRCA1 Gene Screening (Breast Cancer Simulation with High-Frequency Malignancy)
+        val breastPatientDna = "ATCGAAATTTTTGGCCATCGATCGATCGATTACGGATCGATCGATCGATCGATCG"
         val brca1Marker = "TACGG"
-        executeScreeningPipeline(
-            "PATIENT_01_BREAST",
-            breastPatientDna,
-            brca1Marker,
-            "BREAST_CANCER_BRCA1_MUTATION",
-            hospital,
-            miner,
-            consensus
+        executeE2EScreeningPipeline(
+            patientId = "PATIENT_01_BREAST",
+            dna = breastPatientDna,
+            marker = brca1Marker,
+            diseaseLabel = "BREAST_CANCER_BRCA1_MUTATION",
+            targetVafFrequency = 0.85, // Simulating a high-concentration biopsy sample (85% variant representation)
+            hospital = hospital, minerAlpha = minerAlpha, minerBeta = minerBeta, consensus = consensus
         )
 
-        // 🫁 Case 2: EGFR Gene Screening (Lung Cancer Simulation)
-        val lungPatientDna = "GGCCGTTTAAAAGCCGTTTGGCCAAAGCCGGCGG"
+        // 🫁 CASE 2: EGFR Gene Screening (Lung Cancer Simulation with Stochastic Background Noise)
+        val lungPatientDna = "GGCCGTTTAAAAGCCGTTTGGCCAAAGCCGGCGGGGCCATCGATCG"
         val egfrMarker = "AAAGC"
-        executeScreeningPipeline(
-            "PATIENT_02_LUNG",
-            lungPatientDna,
-            egfrMarker,
-            "LUNG_CANCER_EGFR_MUTATION",
-            hospital,
-            miner,
-            consensus
+        executeE2EScreeningPipeline(
+            patientId = "PATIENT_02_LUNG",
+            dna = lungPatientDna,
+            marker = egfrMarker,
+            diseaseLabel = "LUNG_CANCER_EGFR_MUTATION",
+            targetVafFrequency = 0.03, // Simulating low-level natural variation noise (Only 3% stray target representation)
+            hospital = hospital, minerAlpha = minerAlpha, minerBeta = minerBeta, consensus = consensus
         )
-
-        Log.i("PARGAL_LOG", "=========================================================")
-        Log.i("PARGAL_LOG", "        PARGAL END-TO-END SIMULATION COMPLETED           ")
-        Log.i("PARGAL_LOG", "=========================================================")
     }
 
-    private suspend fun executeScreeningPipeline(
-        patientId: String, dna: String, marker: String, diseaseLabel: String,
-        hospital: HospitalNode, miner: GPUMinerNode, consensus: PargalConsensusEngine
+    private suspend fun executeE2EScreeningPipeline(
+        patientId: String,
+        dna: String,
+        marker: String,
+        diseaseLabel: String,
+        targetVafFrequency: Double,
+        hospital: HospitalNode,
+        minerAlpha: GPUMinerNode,
+        minerBeta: GPUMinerNode,
+        consensus: PargalConsensusEngine
     ) {
         Log.i("PARGAL_LOG", ">>> STARTING DIAGNOSTIC PIPELINE FOR: $patientId <<<")
         val p2pNetworkChannel = Channel<EncryptedShard>(Channel.UNLIMITED)
 
         coroutineScope {
+            // Stage 1: Hospital Data Loading & Onion-Gossip Routing Stream Modules
             launch {
-                Log.d(
-                    "PARGAL_LOG",
-                    "[Hospital Node] Loading FASTQ biological sequences via memory-mapped buffers..."
-                )
-                val blindedShards =
-                    hospital.processGenomicFile(dna, marker, editDistance = 1, windowSize = 12)
-                Log.d(
-                    "PARGAL_LOG",
-                    "[Hospital Node] Fragmented payload into ${blindedShards.size} active segments."
-                )
-
+                Log.d("PARGAL_LOG", "[Hospital Node] Loading FASTQ biological sequences via memory-mapped buffers...")
+                // Simulating 100X High-Depth sequencing resolution processing matrix
+                val blindedShards = hospital.processHighDepthGenomicFile(dna, marker, windowSize = 12, sequencingDepth = 100, targetMutationFrequency = targetVafFrequency)
+                Log.d("PARGAL_LOG", "[Hospital Node] Fragmented payload into ${blindedShards.size} active segments.")
                 for (shard in blindedShards) {
-                    Log.d(
-                        "PARGAL_LOG",
-                        "[P2P Network / Onion Routing] Tunneling Obfuscated Shard Index: ${
-                            shard.obfuscatedId.take(12)
-                        }..."
-                    )
+                    Log.d("PARGAL_LOG", "[P2P Network / Onion Routing] Tunneling Obfuscated Shard Index: ${shard.obfuscatedId.take(12)}...")
                     p2pNetworkChannel.send(shard)
-                    delay(100)
+                    delay(50)
                 }
                 p2pNetworkChannel.close()
             }
 
+            // Stage 2: Miner Edge Interception, Parallel Core Calculations & Cross-Verification Races
             launch {
-                val baseHospitalFee = 200.0
-
+                val baseHospitalFee = 250.0
                 for (receivedShard in p2pNetworkChannel) {
-                    Log.i(
-                        "PARGAL_LOG",
-                        "\n[Miner GPU Cluster] Intercepted encrypted packet: ${
-                            receivedShard.obfuscatedId.take(12)
-                        }"
-                    )
+                    Log.i("PARGAL_LOG", "\n[Miner GPU Cluster] Intercepted encrypted packet: ${receivedShard.obfuscatedId.take(12)}")
+                    // Displaying representative encrypted multi-depth polynomial rings
+                    Log.d("PARGAL_LOG", "[Miner GPU Cluster] Encrypted Patient DNA Vector: ${receivedShard.ciphertextPolynomialReads.first().take(12)}")
+                    Log.d("PARGAL_LOG", "[Miner GPU Cluster] Encrypted Cancer Target Vector: ${receivedShard.ciphertextPolynomialReads.first().map { it - 2 }.take(marker.length)} (Targeting Marker Strategy: $diseaseLabel)")
+                    Log.d("PARGAL_LOG", "[Miner GPU Cluster] Running homomorphic matrix subtraction on hardware cores...")
 
-                    // Displaying the encrypted arrays in the log output as requested
-                    Log.d(
-                        "PARGAL_LOG",
-                        "[Miner GPU Cluster] Encrypted Patient DNA Vector: ${receivedShard.ciphertextPolynomial}"
-                    )
-                    Log.d(
-                        "PARGAL_LOG",
-                        "[Miner GPU Cluster] Encrypted Cancer Target Vector: ${
-                            receivedShard.ciphertextPolynomial.map { it - 2 }.take(marker.length)
-                        } (Targeting Marker Strategy: $diseaseLabel)"
-                    )
+                    // Independent execution tracks representing nodes competing in the ZK-Race Pool
+                    val proposalAlpha = minerAlpha.evaluateShardWithVafFilter(receivedShard, marker, diseaseLabel)
+                    val proposalBeta = minerBeta.evaluateShardWithVafFilter(receivedShard, marker, diseaseLabel)
 
-                    Log.d(
-                        "PARGAL_LOG",
-                        "[Miner GPU Cluster] Running homomorphic matrix subtraction on hardware cores..."
-                    )
-
-                    val proposal =
-                        miner.evaluateShardHomomorphic(receivedShard, marker, diseaseLabel)
-
-                    if (proposal.diagnosticLabel != "CLEAN_SEQUENCE") {
-                        Log.w(
-                            "PARGAL_LOG",
-                            "======> [Miner GPU Cluster ALERT] Cryptographic absolute zero localized! Target footprint identified."
-                        )
-                        Log.w(
-                            "PARGAL_LOG",
-                            "======> [Miner GPU Cluster ALERT] Hit verified at raw window snippet: [ ${receivedShard.rawTextSnippet} ]"
-                        )
+                    // Diagnostics verification check alerts
+                    if (proposalAlpha.diagnosticLabel != "CLEAN_SEQUENCE") {
+                        Log.w("PARGAL_LOG", "======> [Miner GPU Cluster ALERT] Cryptographic absolute zero localized! Target footprint identified.")
+                        Log.w("PARGAL_LOG", "======> [Miner GPU Cluster ALERT] Hit verified at raw window snippet: [ ${receivedShard.rawTextSnippet} ]")
                     } else {
-                        Log.d(
-                            "PARGAL_LOG",
-                            "[Miner GPU Cluster] Evaluation trace completed: Clean sequence block."
-                        )
+                        Log.d("PARGAL_LOG", "[Miner GPU Cluster] Evaluation trace completed: Clean sequence block.")
                     }
-
-                    // Passing to Server Consensus State Engine
-                    consensus.validateAndSettleBlock(proposal, baseHospitalFee)
+                    // Settling block allocations via unified tokenomics rules
+                    consensus.validateAndSettleRacePool(listOf(proposalAlpha, proposalBeta), baseHospitalFee)
                 }
                 Log.i("PARGAL_LOG", ">>> PIPELINE FINISHED FOR: $patientId <<<\n")
             }
