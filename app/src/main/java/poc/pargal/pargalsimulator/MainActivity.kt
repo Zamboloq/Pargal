@@ -9,6 +9,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 // --- 4. ANDROID MOBILE COMPLIANCE RUNTIME ORCHESTRATOR ---
 class MainActivity : ComponentActivity() {
@@ -17,8 +19,51 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         CoroutineScope(Dispatchers.Default).launch {
-            runMultiTargetCancerSimulation()
+//            runMultiTargetCancerSimulation()
+            runBtcSimulation()
         }
+    }
+
+    private suspend fun runBtcSimulation() {
+        println("🚀 شروع شبیه‌سازی بیت‌کوین (POC)")
+        println("====================================\n")
+
+        // ایجاد بلاک‌چین با سختی ۴ (یعنی هش باید با ۴ صفر شروع شود)
+        val blockchain = Blockchain(difficulty = 4)
+
+        // پرچم کنترل برای متوقف کردن ماینرها
+        val isRunning = AtomicBoolean(true)
+
+        // ایجاد ۳ ماینر
+        val miners = listOf(
+            Miner("ماینر_الف", blockchain, isRunning),
+            Miner("ماینر_ب", blockchain, isRunning),
+            Miner("ماینر_ج", blockchain, isRunning)
+        )
+
+        // اجرای ماینرها در تردهای جداگانه (همزمان)
+        val threads = miners.map { thread(start = true) { it.run() } }
+
+        // اجازه می‌دهیم ماینرها به مدت ۱۰ ثانیه کار کنند
+        println("⏳ ماینرها به مدت ۱۰ ثانیه اجرا می‌شوند...\n")
+        Thread.sleep(10000)
+
+        // توقف همه ماینرها
+        isRunning.set(false)
+        threads.forEach { it.join() }
+
+        // نمایش نتیجه نهایی
+        println("\n====================================")
+        println("📊 گزارش نهایی:")
+        miners.forEach { miner ->
+            println("   ${miner.name}: ${miner.getMinedCount()} بلاک استخراج کرد")
+        }
+
+        // نمایش بلاک‌چین
+        blockchain.printChain()
+
+        // اعتبارسنجی نهایی
+        println("🔍 اعتبارسنجی زنجیره: ${if (blockchain.isChainValid()) "✅ معتبر" else "❌ نامعتبر"}")
     }
 
     private suspend fun runMultiTargetCancerSimulation() {
