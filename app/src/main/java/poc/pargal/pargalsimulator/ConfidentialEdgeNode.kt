@@ -7,6 +7,8 @@ import java.io.FileReader
 import java.security.MessageDigest
 import java.security.SecureRandom
 
+private var nativeBfvSessionPtr: Long = 0L
+
 class ConfidentialEdgeNode(
     val organizationId: String,
     val domain: PargalDomain,
@@ -37,6 +39,10 @@ class ConfidentialEdgeNode(
     }
 
     fun createIsolatedSession(sessionId: String): SessionCryptoContext {
+        if (PargalRustBridge.isNativeLoaded) {
+            nativeBfvSessionPtr = PargalRustBridge.nativeInitSession(ringDegree = 4096L, plaintextModulus = 65537L)
+            Log.i("PARGAL_LOG", "[HSM/TPM | Pure-Rust BFV] Initialized real 4096-degree BFV keypair in native Rust memory (Ptr: 0x${nativeBfvSessionPtr.toString(16)})")
+        }
         Log.i("PARGAL_LOG", "[HSM/TPM | $domain] Generating isolated session context for $organizationId (Session: $sessionId, PublicKey: $publicKey)")
         return SessionCryptoContext(sessionId = sessionId, organizationId = organizationId, publicKey = publicKey)
     }
@@ -141,6 +147,14 @@ class ConfidentialEdgeNode(
         val decryptedValue = encryptedDiagnosticFlag - privateSecretKey
         while (System.nanoTime() - startTime < 50_000L) { /* Constant-Time Protection */ }
         return decryptedValue == 0
+    }
+
+    fun closeAndPurgeNativeSession(sessionId: String) {
+        if (PargalRustBridge.isNativeLoaded && nativeBfvSessionPtr != 0L) {
+            PargalRustBridge.nativeDestroySession(nativeBfvSessionPtr)
+            nativeBfvSessionPtr = 0L
+            Log.i("PARGAL_LOG", "[HSM/TPM | Pure-Rust BFV] Zeroized and freed native Rust secret key memory for Session $sessionId.")
+        }
     }
 
     private fun sha256(input: String): String =
