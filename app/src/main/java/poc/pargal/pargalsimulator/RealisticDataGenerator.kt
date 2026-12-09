@@ -9,7 +9,7 @@ import java.security.SecureRandom
 
 object RealisticDataGenerator {
     private val random = SecureRandom()
-    const val MIN_FILE_SIZE_BYTES = 10_500_000L // 10.5 MB (> 10 MB guaranteed)
+    const val MIN_FILE_SIZE_BYTES =  26_214_400L // 25.00 MB physical file on disk (~105 SIMD shards)
 
     fun generateLargeGenomicVcfFile(
         context: Context,

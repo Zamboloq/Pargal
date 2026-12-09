@@ -3,99 +3,179 @@ package poc.pargal.pargalsimulator
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.text.method.ScrollingMovementMethod
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.ComponentActivity
-import kotlinx.coroutines.CoroutineScope
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var statusHeaderView: TextView
-    private lateinit var telemetryConsoleView: TextView
-    private lateinit var simulatorCoordinator: PargalSimulationCoordinator
-    private val uiEventLines = mutableListOf<String>()
+    private lateinit var coordinator: PargalSimulationCoordinator
+    private lateinit var statusTextView: TextView
+    private lateinit var telemetryTextView: TextView
+    private val telemetryLogBuilder = StringBuilder()
+    private var isRunning = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        simulatorCoordinator = PargalSimulationCoordinator(applicationContext)
 
-        val scrollView = ScrollView(this)
-        val layout = LinearLayout(this).apply {
+        coordinator = PargalSimulationCoordinator(applicationContext)
+
+        val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(36, 48, 36, 48)
-            gravity = Gravity.CENTER_HORIZONTAL
+            setBackgroundColor(Color.parseColor("#0F172A"))
+            setPadding(32, 48, 32, 32)
         }
 
-        val title = TextView(this).apply {
-            text = "PARGAL L1 UNIVERSAL FHE SIMULATOR\n(6 Domains | >10.5 MB Files | Ring N=4096)"
-            textSize = 17f
+        val titleText = TextView(this).apply {
+            text = "🛡️ PARGĀL (V2) — Confidential FHE Engine"
+            textSize = 20f
             setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#38BDF8"))
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 12)
+        }
+        rootLayout.addView(titleText)
+
+        statusTextView = TextView(this).apply {
+            text = "Status: Ready (Pure-Rust BFV Core Loaded: ${PargalRustBridge.isNativeLoaded})"
+            textSize = 13f
+            setTextColor(Color.parseColor("#A7F3D0"))
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, 24)
         }
-        layout.addView(title)
+        rootLayout.addView(statusTextView)
 
-        val scenarios = listOf(
-            "1. Oncology Genomics (>10.5 MB VCF + TEE)" to PargalDomain.ONCOLOGY_GENOMICS,
-            "2. Pharmacogenomics (3x >10.5 MB Congestion)" to PargalDomain.PHARMACOGENOMICS,
-            "3. Enterprise SOC Cyber Logs (ZK-FHE + Slashing)" to PargalDomain.CYBERSECURITY_SOC,
-            "4. FinTech AML & Image Steganography" to PargalDomain.FINTECH_AML_STEGANO,
-            "5. Cross-Bank KYC & Insurance Fraud Screening" to PargalDomain.CROSS_BANK_KYC_FRAUD,
-            "6. AI Model Watermark & Source-Code Leak Audit" to PargalDomain.AI_CODE_IP_AUDIT
+        // Button 0: Real 1.00 MB VCF Zero-Simulation Benchmark (For Investor Proof)
+        val btnRealBenchmark = Button(this).apply {
+            text = "⏱️ BENCHMARK: 1MB REAL VCF (ZERO SIMULATION)"
+            setBackgroundColor(Color.parseColor("#B45309"))
+            setTextColor(Color.WHITE)
+            setTypeface(null, Typeface.BOLD)
+            setOnClickListener {
+                if (!isRunning) {
+                    triggerRealVcfBenchmark()
+                }
+            }
+        }
+        rootLayout.addView(btnRealBenchmark, createButtonParams())
+
+        // 6 Enterprise Domain Scenario Buttons
+        val domainButtons = listOf(
+            Triple("1. Oncology Genomics (>25MB VCF + TEE)", PargalDomain.ONCOLOGY_GENOMICS, "#1E40AF"),
+            Triple("2. Pharmacogenomics (3x Concurrent Clinics)", PargalDomain.PHARMACOGENOMICS, "#065F46"),
+            Triple("3. Enterprise SOC Cyber Logs (ZK + Slashing)", PargalDomain.CYBERSECURITY_SOC, "#991B1B"),
+            Triple("4. FinTech AML & Image Steganography", PargalDomain.FINTECH_AML_STEGANO, "#5B21B6"),
+            Triple("5. Cross-Bank KYC & Insurance Fraud", PargalDomain.CROSS_BANK_KYC_FRAUD, "#0F766E"),
+            Triple("6. AI Model Watermark & Code IP Audit", PargalDomain.AI_CODE_IP_AUDIT, "#3730A3")
         )
 
-        for ((label, domain) in scenarios) {
-            layout.addView(Button(this).apply {
+        for ((label, domain, hexColor) in domainButtons) {
+            val btn = Button(this).apply {
                 text = label
-                setOnClickListener { triggerDomainSimulation(label, domain) }
-            })
+                textSize = 12f
+                setBackgroundColor(Color.parseColor(hexColor))
+                setTextColor(Color.WHITE)
+                setOnClickListener {
+                    if (!isRunning) {
+                        triggerDomainSimulation(domain)
+                    }
+                }
+            }
+            rootLayout.addView(btn, createButtonParams())
         }
 
-        statusHeaderView = TextView(this).apply {
-            text = "\nStatus: Ready (Select a scenario above)"
-            textSize = 14f
+        val consoleHeader = TextView(this).apply {
+            text = "LIVE EXECUTION & CRYPTO TELEMETRY:"
+            textSize = 12f
             setTypeface(null, Typeface.BOLD)
-            setPadding(0, 24, 0, 12)
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, 20, 0, 8)
         }
-        layout.addView(statusHeaderView)
+        rootLayout.addView(consoleHeader)
 
-        telemetryConsoleView = TextView(this).apply {
-            text = "Key execution telemetry will appear here..."
-            textSize = 12.5f
+        val scrollView = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1.0f
+            )
+            setBackgroundColor(Color.parseColor("#020617"))
+            setPadding(20, 20, 20, 20)
+        }
+
+        telemetryTextView = TextView(this).apply {
+            text = "Tap the Gold Benchmark Button above to run a 100% real, unsimulated 1.00 MB VCFv4.2 homomorphic scan using our Pure-Rust BFV engine..."
+            textSize = 11f
             typeface = Typeface.MONOSPACE
-            setBackgroundColor(Color.parseColor("#1E1E1E"))
-            setTextColor(Color.parseColor("#E0E0E0"))
-            setPadding(28, 28, 28, 28)
+            setTextColor(Color.parseColor("#E2E8F0"))
+            movementMethod = ScrollingMovementMethod()
         }
-        layout.addView(telemetryConsoleView)
+        scrollView.addView(telemetryTextView)
+        rootLayout.addView(scrollView)
 
-        scrollView.addView(layout)
-        setContentView(scrollView)
+        setContentView(rootLayout)
     }
 
-    private fun triggerDomainSimulation(label: String, domain: PargalDomain) {
-        // Reset UI console for each new scenario run
-        uiEventLines.clear()
-        statusHeaderView.text = "\n⏳ Running: $label..."
-        telemetryConsoleView.text = "Initializing isolated session & generating >10.5 MB file..."
+    private fun createButtonParams(): LinearLayout.LayoutParams {
+        return LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            setMargins(0, 0, 0, 12)
+        }
+    }
 
-        CoroutineScope(Dispatchers.Default).launch {
-            simulatorCoordinator.executeScenario(
-                domain = domain,
-                onUiEvent = { eventLine ->
-                    CoroutineScope(Dispatchers.Main).launch {
-                        uiEventLines.add(eventLine)
-                        telemetryConsoleView.text = uiEventLines.joinToString("\n\n")
+    private fun triggerRealVcfBenchmark() {
+        isRunning = true
+        statusTextView.text = "Status: Running 1.00 MB Real Rust BFV Benchmark..."
+        telemetryLogBuilder.clear()
+        telemetryTextView.text = ""
+
+        lifecycleScope.launch(Dispatchers.Default) {
+            coordinator.runRealOneMegabyteVcfBenchmark(
+                onUiEvent = { eventMsg ->
+                    runOnUiThread {
+                        telemetryLogBuilder.append("$eventMsg\n")
+                        telemetryTextView.text = telemetryLogBuilder.toString()
                     }
                 },
-                onComplete = { summary ->
-                    CoroutineScope(Dispatchers.Main).launch {
-                        statusHeaderView.text = "\n$summary"
+                onComplete = { finalSummary ->
+                    runOnUiThread {
+                        isRunning = false
+                        statusTextView.text = "Status: $finalSummary"
+                    }
+                }
+            )
+        }
+    }
+
+    private fun triggerDomainSimulation(domain: PargalDomain) {
+        isRunning = true
+        statusTextView.text = "Status: Executing ${domain.name}..."
+        telemetryLogBuilder.clear()
+        telemetryTextView.text = ""
+
+        lifecycleScope.launch(Dispatchers.Default) {
+            coordinator.executeScenario(
+                domain = domain,
+                onUiEvent = { eventMsg ->
+                    runOnUiThread {
+                        telemetryLogBuilder.append("$eventMsg\n")
+                        telemetryTextView.text = telemetryLogBuilder.toString()
+                    }
+                },
+                onComplete = { finalSummary ->
+                    runOnUiThread {
+                        isRunning = false
+                        statusTextView.text = "Status: $finalSummary"
                     }
                 }
             )

@@ -35,7 +35,6 @@ class PargalConsensusEngine {
     fun selectActiveNodeWithStragglerProtection(primaryNode: GPUMinerNode, backupNode: GPUMinerNode, adaptiveTimeoutMs: Long = 1500L): GPUMinerNode {
         if (isMinerBanned(primaryNode.minerAddress)) return backupNode
         if (primaryNode.simulatedLatencyMs > adaptiveTimeoutMs) {
-            Log.w("PARGAL_LOG", "[Straggler Protection] ${primaryNode.minerAddress} exceeded ${adaptiveTimeoutMs}ms! Rerouting to ${backupNode.minerAddress}.")
             return backupNode
         }
         return primaryNode
@@ -61,21 +60,16 @@ class PargalConsensusEngine {
             return false
         }
 
-        // Tokenomics Distribution (70% Winner Miner Reward, 20% Oracle/Treasury, 10% Deflationary Burn)
         val totalClientFee = proposal.gasCalculatedUnits * baseGasPrice
         val minerReward = totalClientFee * 0.70
-        val oracleTreasuryShare = totalClientFee * 0.20
         val burnAmount = totalClientFee * 0.10
 
         minerWalletBalances[proposal.minerAddress] = (minerWalletBalances[proposal.minerAddress] ?: 0.0) + minerReward
         tokenCirculatingSupply -= burnAmount
         totalBurnedTokens += burnAmount
 
-        if (proposal.diagnosticLabel != "CLEAN_SEQUENCE") {
-            Log.e(
-                "PARGAL_LOG",
-                "[MATCH & SETTLEMENT | Shard #${proposal.shardIndex}] Found: ${proposal.diagnosticLabel} (VAF: ${"%.2f".format(proposal.computedVaf * 100)}%) | Winner Miner Reward: +${"%.2f".format(minerReward)} ELX (Wallet: ${"%.2f".format(minerWalletBalances[proposal.minerAddress])} ELX) | Burned: ${"%.2f".format(burnAmount)} ELX"
-            )
+        if (proposal.shardIndex == 0 || proposal.shardIndex == 10 || proposal.shardIndex == 14) {
+            Log.i("PARGAL_LOG", "[STEP 6 | L1 Consensus & Settlement | Shard #${proposal.shardIndex}] Verified Blind Flag Vector ${proposal.encryptedSlotFlags} via ${proposal.verificationMode} | Miner Reward: +${"%.2f".format(minerReward)} ELX | Burned: ${"%.2f".format(burnAmount)} ELX")
         }
         return true
     }
