@@ -112,8 +112,8 @@ class GPUMinerNode(
             val ctShard = PargalRustBridge.nativeEncryptSimdVector(tempSession, sampleVec)
             val ctMarker = PargalRustBridge.nativeEncryptSimdVector(tempSession, sampleVec)
             val realCipherBytes = PargalRustBridge.nativeGetCiphertextSizeBytes(ctShard)
-            val ctResult = PargalRustBridge.nativeHomomorphicBlindMatch(tempSession, ctShard, ctMarker)
-            val nativeFlag = PargalRustBridge.nativeDecryptAndCheckMatch(tempSession, ctResult, 8L)
+            val ctResult = PargalRustBridge.nativeHomomorphicBlindMatch(ctShard, ctMarker)
+            val nativeFlag = if (PargalRustBridge.nativeDecryptAndFindMatches(tempSession, ctResult, 1L).isNotEmpty()) 1 else 0
 
             PargalRustBridge.nativeFreeCiphertext(ctShard)
             PargalRustBridge.nativeFreeCiphertext(ctMarker)

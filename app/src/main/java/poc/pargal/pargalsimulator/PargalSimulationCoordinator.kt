@@ -97,7 +97,7 @@ class PargalSimulationCoordinator(private val appContext: Context) {
         // 4. Real Pure-Rust Homomorphic Blind Evaluation (EvalSub + EvalSquare)
         val evalStartNs = System.nanoTime()
         val evaluatedResults = encryptedClientBatches.map { ctBatch ->
-            PargalRustBridge.nativeHomomorphicBlindMatch(sessionPtr, ctBatch, ctMarker)
+            PargalRustBridge.nativeHomomorphicBlindMatch(ctBatch, ctMarker)
         }
         val evalMs = (System.nanoTime() - evalStartNs) / 1_000_000.0
 
@@ -106,13 +106,12 @@ class PargalSimulationCoordinator(private val appContext: Context) {
 
         // 5. Real Pure-Rust HSM Decryption & Cleanup
         val decryptStartNs = System.nanoTime()
-        var matchFoundInBatch = -1
+        // Decrypt each result ONCE and check every packed 21-slot window.
+        val hits = mutableListOf<Int>() // global variant (VCF row) indices
         evaluatedResults.forEachIndexed { batchIdx, ctRes ->
-            // Check if any of the 195 packed 21-bp slots in this polynomial evaluated to 0
-            for (slotOffset in 0 until packedBatches[batchIdx].size) {
-                if (PargalRustBridge.nativeDecryptAndCheckMatch(sessionPtr, ctRes, 21L) == 1L) {
-                    matchFoundInBatch = batchIdx
-                }
+            val windows = packedBatches[batchIdx].size.toLong()
+            for (w in PargalRustBridge.nativeDecryptAndFindMatches(sessionPtr, ctRes, windows)) {
+                hits.add(batchIdx * variantsPerPoly + w.toInt())
             }
             PargalRustBridge.nativeFreeCiphertext(ctRes)
         }
@@ -123,8 +122,8 @@ class PargalSimulationCoordinator(private val appContext: Context) {
         val decryptMs = (System.nanoTime() - decryptStartNs) / 1_000_000.0
         val totalEndToEndSec = (System.nanoTime() - totalStartNs) / 1_000_000_000.0
 
-        Log.e("PARGAL_LOG", "🏁 [BENCHMARK COMPLETE | 1.00 MB REAL VCFv4.2] Total End-to-End Time: ${"%.3f".format(totalEndToEndSec)} SECONDS (Limit was <300s!) | Parse: ${"%.1f".format(parseMs)}ms | Encrypt: ${"%.1f".format(encryptMs)}ms | Homomorphic Eval: ${"%.1f".format(evalMs)}ms | Decrypt: ${"%.1f".format(decryptMs)}ms")
-        onUiEvent("🏁 TOTAL END-TO-END TIME: ${"%.3f".format(totalEndToEndSec)} Seconds (100% Real Rust BFV!)")
+        Log.e("PARGAL_LOG", "🏁 [BENCHMARK COMPLETE | 1.00 MB REAL VCFv4.2] Total End-to-End Time: ${"%.3f".format(totalEndToEndSec)} SECONDS (Limit was <300s!) | Parse: ${"%.1f".format(parseMs)}ms | Encrypt: ${"%.1f".format(encryptMs)}ms | Homomorphic Eval: ${"%.1f".format(evalMs)}ms | Decrypt: ${"%.1f".format(decryptMs)}ms | Matches at VCF rows: $hits (expected [4200])")
+        onUiEvent("🏁 TOTAL END-TO-END TIME: ${"%.3f".format(totalEndToEndSec)} s | Matches at rows: $hits")
         onComplete("✅ Real 1MB VCF Benchmark Done in ${"%.2f".format(totalEndToEndSec)}s!")
     }
 

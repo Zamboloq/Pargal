@@ -20,11 +20,12 @@ object PargalRustBridge {
 
     external fun nativeInitSession(ringDegree: Long = 4096L, plaintextModulus: Long = 65537L): Long
     external fun nativeEncryptSimdVector(sessionPtr: Long, data: LongArray): Long
-    external fun nativeHomomorphicBlindMatch(sessionPtr: Long, shardCipherPtr: Long, markerCipherPtr: Long): Long
-    external fun nativeDecryptAndCheckMatch(sessionPtr: Long, resultCipherPtr: Long, patternLength: Long): Long
+    // Server side: only ciphertexts, no session / secret key.
+    external fun nativeHomomorphicBlindMatch(shardCipherPtr: Long, markerCipherPtr: Long): Long
+    // Client side: decrypts once, returns indices of the matching 21-slot windows.
+    external fun nativeDecryptAndFindMatches(sessionPtr: Long, resultCipherPtr: Long, numWindows: Long): LongArray
     external fun nativeFreeCiphertext(cipherPtr: Long)
     external fun nativeDestroySession(sessionPtr: Long)
     external fun nativeGetCiphertextSizeBytes(cipherPtr: Long): Long
-    external fun nativeGetCiphertextHexHeader(cipherPtr: Long): Long
 
 }
