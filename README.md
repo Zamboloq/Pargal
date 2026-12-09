@@ -1,6 +1,6 @@
 # Pargal Network Core Engine
 
-Pargal is an enterprise-grade, privacy-preserving Layer-1 blockchain protocol purpose-built as an oncology and bioinformatics computing engine. Driven by a native **Proof of Useful Work (PoUW)** consensus model, Pargal safely crowdsources global hardware power to execute complex cancer genomic sequence alignments over Fully Homomorphic Encryption (FHE) without violating international medical privacy frameworks (HIPAA/GDPR compliance).
+**Pargal** (derived from the Middle Persian term meaning *"meticulous screening, establishing a closed perimeter, and systematic organization"*) is an enterprise-grade, privacy-preserving Layer-1 confidential computing protocol and **Proof of Useful Work (PoUW)** engine. Driven by a native PoUW consensus model and a **Two-Phase Deployment Strategy** (Phase 1: Managed Enterprise B2B SaaS; Phase 2: Decentralized GPU Compute Network), Pargal safely crowdsources global GPU hardware power to execute deterministic, fuzzy pattern screening over **Fully Homomorphic Encryption (FHE)**—across **oncology genomics, pharmacogenomics, enterprise SOC cyber logs, FinTech AML/steganography, cross-bank KYC fraud, and AI IP watermarks**—without violating international data privacy frameworks (**HIPAA / GDPR / Data Sovereignty**).
 
 ![Static Badge](https://shields.io)
 ![Static Badge](https://shields.io)
@@ -30,7 +30,7 @@ graph TD
 
     subgraph Modular Rust Workspace Core
         B -->|JNI / UniFFI Bridge| C[pargal-ffi-bindings]
-        C --> D[pargal-bio-sharding]
+        C --> D[pargal-sharding]
         C --> E[pargal-crypto]
         C --> F[pargal-economics]
         C --> G[pargal-zk-proof]
@@ -52,16 +52,23 @@ graph TD
 
 ## 📐 Mathematical Protocol Specification
 
-### 1. Dynamic Overlapping Sharding Matrix (`pargal-bio-sharding`)
-Let `S` be the patient's raw DNA sequence string of length `M`, `W` be the target cancer marker of length `L`, and `E` be the maximum biological edit distance (mutation tolerance boundaries). To avoid boundary-dropped errors during matrix slicing:
-* **Total Network Shards (N):** `N = ceiling( (M - (L + E)) / (K - (L + E)) )`
-* **Shard Boundaries Allocation (Ch_i):** `Ch_i = S[ i * (K - L - E) : i * (K - L - E) + K ]`
+### 1. Dynamic Minimal-Overlap Sharding Matrix (`pargal-sharding`)
+Let \(S\) be the organization's pre-processed edge stream of length \(M\) (e.g., extracted VCF variants, SOC audit logs, or DCT coefficients), \(W\) be the target signature marker of maximum length \(L\) (21–30 bp K-mer probes or threat patterns), and \(E\) be the edit distance tolerance. To resolve the *Shard Boundary Paradox* without a 50% bandwidth duplication penalty, Pargal enforces a minimal edge overlap of \(L - 1 + E\):
+
+* **Total Network Shards (\(N\)):** `N = ceiling( (M - (L + E - 1)) / (K - (L + E - 1)) )`
+* **Shard Boundaries Allocation (\(Ch_i\)):** `Ch_i = S[ i * (K - L - E + 1) : i * (K - L - E + 1) + K ]`
+* **Per-Request Isolated Worker Pools:** Every enterprise session is allocated an isolated subset of GPU miners under a single session public key over polynomial ring \(R_q = \mathbb{Z}_q[X]/(X^{4096} + 1)\), eliminating cross-tenant data mixing and Multi-Key FHE incompatibility.
+* **Hybrid Transciphering (AES-256 → FHE):** Large payloads (>10.5 MB) are encrypted with lightweight AES-256 (zero bandwidth inflation), while only the AES key is wrapped in FHE. Compute nodes unwrap AES *inside the closed BGV/BFV ring*.
 
 ### 2. Demand Pricing Matrix & Rewards Split (`pargal-economics`)
-Hospitals lock the required processing gas in token escrows governed directly by the core runtime physics:
-* **Total_Fee = Base_Gas + (M * Price_Per_BasePair) + (N * Price_Per_Shard)**
-* **Incentive Allocation Split:** `70% to Prover Miners` | `20% to VRF-Elected ZK-Verifiers` | `10% to Oncology Research Treasury`
-* **Deflationary Flywheel:** A native block ratio of the transaction fee is permanently **burned** out of the circulating supply upon ledger commitment.
+Enterprise clients settle compute jobs via fiat billing (Phase 1 B2B SaaS) or native **ELX** gas escrows (Phase 2 PoUW Network) governed directly by the core runtime physics:
+
+* **Total Gas Units:** `Total_Gas = Base_Gas (50) + (D_SIMD * 2) + (N_Bootstraps * 10) + G_Verify`
+  * *Hardware TEE Attestation (`NVIDIA H100 CC`):* `G_Verify = +25 Gas` (100% native execution speed)
+  * *Probabilistic ZK-FHE Proving:* `G_Verify = +450 Gas` (succinct sampled circuit proofs)
+* **Total Fee:** `Total_Fee (ELX) = Total_Gas * Base_Gas_Price`
+* **Incentive Allocation Split:** `70%` to Winner Prover Miners | `20%` to Verified Domain Oracles & Protocol Treasury | `10%` Deflationary Burn
+* **Deflationary Flywheel & Atomic Slashing:** A native block ratio (`10%`) of every transaction fee is permanently burned out of circulating supply. Rogue miners submitting forged traces suffer instantaneous **100% collateral confiscation (Slashing)** and permanent ban.
 
 ---
 
@@ -69,13 +76,20 @@ Hospitals lock the required processing gas in token escrows governed directly by
 
 To scale Pargal into a production-ready global Layer-1 network, three advanced decentralized layers are integrated natively into the core runtime:
 
-### 1. Biomedical Oracle Network (`pargal-biomedical-oracle`)
-* **Function:** Smart contracts cannot natively pull data from external web environments. Pargal implements a decentralized Oracle consensus layer that monitors verified global genomic databases (e.g., NCBI, ClinVar, and COSMIC).
-* **Execution:** The Oracle network feeds verified cryptographic hashes of newly discovered oncogenic target markers directly into the Pargal runtime, preventing malicious actors from submitting spoofed or invalid cancer templates to exploit miner rewards.
+### 1. Universal Multi-Domain Oracle Network (`pargal-universal-oracle`)
+* **Function:** Smart contracts cannot natively pull external threat or biomedical registries. Pargal implements a decentralized Oracle consensus layer monitoring verified databases across **6 enterprise domains**:
+  1. *Oncology Genomics* (`ClinVar`, `COSMIC`: `BRCA1 185delAG`, `TP53 R175H`, `BRAF V600E`)
+  2. *Pharmacogenomics* (`CPIC`: `DPYD*2A`, `UGT1A1*28` drug toxicity markers)
+  3. *Enterprise SOC Cyber Logs* (`MITRE ATT&CK`, `OWASP` zero-day RCE/SQLi signatures)
+  4. *FinTech AML & Image Steganography* (`FATF` sanctioned routing & image DCT C2 payloads)
+  5. *Cross-Bank KYC & Insurance Fraud* (Privacy-preserving consortium set intersection)
+  6. *AI Model Watermark & Source-Code IP Audit* (Proprietary LLM weight watermarks & AST signatures)
+* **Execution:** Target templates are encrypted under each client's isolated session public key, preventing spoofing while keeping client datasets completely blind.
+
 
 ### 2. Decentralized Network Governance Layer (Pargal DAO)
 * **Function:** Network constants—such as biological difficulty adjustments, the 70/20/10 incentive split ratios, and block pruning epochs—must dynamically adapt as hardware scales.
-* **Execution:** Governed by the native PRGL token utility, token holders submit Pargal Improvement Proposals (PIPs). VRF-elected validator pools evaluate and automatically coordinate state transitions without a central authority.
+* **Execution:** Governed by the native ELX token utility, token holders submit Pargal Improvement Proposals (PIPs). VRF-elected validator pools evaluate and automatically coordinate state transitions without a central authority.
 
 ### 3. Genomic Indexing Subgraph Layer (`pargal-indexer`)
 * **Function:** Blockchain ledgers are optimized for append-only writing, making multi-attribute historical querying highly inefficient.
@@ -144,7 +158,7 @@ sequenceDiagram
     actor Clinic as Android Clinic Node
     participant Ktor as Ktor Server Node
     participant FFI as pargal-ffi-bindings
-    participant Bio as pargal-bio-sharding
+    participant Bio as pargal-sharding
     participant Crypto as pargal-crypto
     participant Econ as pargal-economics
     participant ZK as pargal-zk-proof
@@ -186,7 +200,7 @@ graph TD
     subgraph Android/Kotlin Clinical Client
         A[FASTQ/BAM Genome Loader] -->|Memory-Mapped I/O Stream| B[Dynamic Partitioning Engine]
         B -->|Chunks| C[Local Cache Layer: RocksDB/Room]
-        C -->|Buffered Data| D[Rust OPRF Blinder: pargal-bio-sharding]
+        C -->|Buffered Data| D[Rust OPRF Blinder: pargal-sharding]
         D -->|Anonymized Matrix| E[Rust FHE Encrypter: pargal-crypto]
 E -->|Encrypted Ciphertext| F[Ktor gRPC Outbound Client]
 end
@@ -307,7 +321,7 @@ subgraph Pargal Governance Dashboard
 end
 
 subgraph Pargal DAO Voting & Staking Engine
-    C[PRGL Token Holders] -->|2. Lock PRGL Collateral| D[Voting Escrow Contract]
+    C[ELX Token Holders] -->|2. Lock ELX Collateral| D[Voting Escrow Contract]
     D -->|3. Cast Verifiable Weighted Votes| B
     B -->|4. Evaluation Window Closes| E{Proposal Passed?}
 end
@@ -319,10 +333,11 @@ F -->|5. Automated Runtime Parameter Update| H[pargal-economics: Adjust Difficul
 
 🗺️ Protocol Development Roadmap
 
-* Phase 1: Multi-Crate Rust Workspace & Ktor Engine Foundation (Months 1–3): Setup the Rust Workspace Monorepo architecture; deploy pargal-crypto, pargal-bio-sharding, and pargal-economics modules; cross-compile static binaries into FFI endpoints consumed asynchronously by Ktor Coroutine streaming pipelines.
-* Phase 2: Decentralized P2P Infrastructure & Onion Gossip Mesh (Months 4–6): Deploy libp2p wrappers within Ktor running over QUIC; configure multi-layered metadata isolation relays to eliminate traffic fingerprinting analysis risks.
-* Phase 3: ZK Verification Circuits, Advanced Layers & MMR Caching (Months 7–9): Code vector check constraints using Circom inside pargal-zk-proof; connect pargal-ledger-mmr outputs to RocksDB; instantiate baseline protocol engines for the pargal-biomedical-oracle and data indexer.
-* Phase 4: Public Testnet Onboarding, DAO & Enterprise Clinics (Months 10+): Undergo third-party HIPAA/GDPR architecture compliance audits; publish native light-client tooling layers, activate the Pargal DAO decentralized voting gates, and boot the incentivized public testnet mesh.
+* **Phase 1: Multi-Crate Rust Workspace & Managed B2B SaaS Foundation (Months 1–3):** Setup the Rust Workspace Monorepo architecture; deploy `pargal-crypto`, `pargal-sharding`, and `pargal-economics` modules; launch managed **FHE-as-a-Service** GPU clusters with fiat billing for early enterprise pilots.
+* **Phase 2: Decentralized P2P Infrastructure & Onion Gossip Mesh (Months 4–6):** Deploy `libp2p` wrappers within Ktor running over QUIC; configure multi-layered metadata isolation relays and per-request isolated worker pools to eliminate traffic fingerprinting analysis risks.
+* **Phase 3: Dual Verifiable Compute (TEE + Probabilistic ZK-FHE) & MMR Caching (Months 7–9):** Integrate **NVIDIA H100 Confidential Computing** attestation alongside sampled ZK-SNARK circuits inside `pargal-verifier`; connect `pargal-ledger-mmr` outputs to RocksDB; instantiate baseline protocol engines for the universal multi-domain oracle and data indexer.
+* **Phase 4: Public Testnet Onboarding, DAO & Global Enterprises (Months 10+):** Undergo third-party HIPAA/GDPR/SOC2 architecture compliance audits; publish native light-client tooling layers, activate the Pargal DAO decentralized voting gates, and boot the incentivized public mainnet mesh.
+
 
 ---
 <p align="center" dir="auto">
